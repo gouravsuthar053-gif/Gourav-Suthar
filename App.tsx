@@ -6,6 +6,7 @@ import { AIWizard } from './components/AIWizard';
 import { SellerForm } from './components/SellerForm';
 import { ProductDetail } from './components/ProductDetail';
 import { ArtisanLive } from './components/ArtisanLive';
+import { SellerOrders } from './components/SellerOrders';
 import { AppView, Product, CartItem, UserProfile, Order, Category } from './types';
 import { MOCK_PRODUCTS, CATEGORIES, WOOD_TYPES } from './constants';
 import { 
@@ -13,11 +14,12 @@ import {
   Loader2, User, PlusCircle, Trash, SlidersHorizontal, ChevronRight, 
   Star, Heart, LayoutDashboard, BarChart3, Box, IndianRupee, Image as ImageIcon,
   AlertCircle, Edit3, Save, XCircle, Camera, MapPin, Mail, Calendar,
-  Truck, ShieldCheck, Video, Sparkles
+  Truck, ShieldCheck, Video, Sparkles, ShoppingCart, List
 } from 'lucide-react';
 
 const App: React.FC = () => {
   const [view, setView] = useState<AppView>(AppView.STORE);
+  const [sellerSubView, setSellerSubView] = useState<'Inventory' | 'Orders'>('Inventory');
   const [category, setCategory] = useState<Category>('All');
   const [products, setProducts] = useState<Product[]>(MOCK_PRODUCTS);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -41,6 +43,41 @@ const App: React.FC = () => {
   const [tempProfile, setTempProfile] = useState(profile);
 
   const [orders, setOrders] = useState<Order[]>([]);
+  
+  // Mock Seller Orders
+  const [sellerOrders, setSellerOrders] = useState<Order[]>([
+    {
+      id: 'TS-88492',
+      customerName: 'Vikram Mehta',
+      shippingAddress: '7A, Lodhi Road, New Delhi',
+      items: [{ ...MOCK_PRODUCTS[0], quantity: 1 }],
+      total: 45000,
+      discount: 10000,
+      date: '2024-03-24',
+      status: 'Processing'
+    },
+    {
+      id: 'TS-90211',
+      customerName: 'Anjali Gupta',
+      shippingAddress: 'B-102, Hiranandani, Mumbai',
+      items: [{ ...MOCK_PRODUCTS[1], quantity: 2 }],
+      total: 6400,
+      discount: 1600,
+      date: '2024-03-22',
+      status: 'Shipped'
+    },
+    {
+      id: 'TS-77631',
+      customerName: 'Rahul Dravid',
+      shippingAddress: 'Indiranagar, Bangalore',
+      items: [{ ...MOCK_PRODUCTS[2], quantity: 1 }],
+      total: 12500,
+      discount: 0,
+      date: '2024-03-20',
+      status: 'Delivered'
+    }
+  ]);
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
 
@@ -58,7 +95,6 @@ const App: React.FC = () => {
   }, [category, products, searchTerm, priceRange, selectedWoodTypes]);
 
   const total = useMemo(() => cart.reduce((acc, item) => acc + (item.price * item.quantity), 0), [cart]);
-  const totalSavings = useMemo(() => cart.reduce((acc, item) => acc + ((item.originalPrice || item.price) - item.price) * item.quantity, 0), [cart]);
 
   const triggerSuccess = (title: string, sub: string) => {
     setSuccessMessage({ title, sub });
@@ -101,6 +137,8 @@ const App: React.FC = () => {
 
       const newOrder: Order = {
         id: `TS-${Math.floor(Math.random() * 100000)}`,
+        customerName: profile.name,
+        shippingAddress: profile.address,
         items: [...itemsToOrder],
         total: orderTotal,
         discount: orderSavings,
@@ -114,6 +152,11 @@ const App: React.FC = () => {
       setView(AppView.ORDERS);
       setSelectedProduct(null);
     }, 1500);
+  };
+
+  const handleUpdateOrderStatus = (orderId: string, newStatus: Order['status']) => {
+    setSellerOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+    triggerSuccess("Status Updated", `Order ${orderId} is now ${newStatus}.`);
   };
 
   const handleBuyNow = (product: Product) => {
@@ -259,23 +302,6 @@ const App: React.FC = () => {
                         <p className="text-sm font-bold text-stone-800">October 2023</p>
                       </div>
                     </div>
-
-                    {isEditingProfile && (
-                      <div className="flex gap-4">
-                        <div className="w-10 h-10 rounded bg-stone-50 flex items-center justify-center text-stone-400 shrink-0">
-                          <ImageIcon size={18} />
-                        </div>
-                        <div className="flex-grow">
-                          <p className="text-[10px] font-black uppercase text-stone-300 tracking-wider mb-1">Avatar URL</p>
-                          <input 
-                            type="text" 
-                            value={tempProfile.avatar} 
-                            onChange={e => setTempProfile({...tempProfile, avatar: e.target.value})}
-                            className="text-xs font-medium text-stone-500 italic outline-none border-b border-stone-100 focus:border-[#d4a373] w-full"
-                          />
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
               </div>
@@ -300,14 +326,6 @@ const App: React.FC = () => {
                       </p>
                     )}
                   </div>
-                </div>
-
-                <div className="bg-blue-50/50 border border-blue-100 p-6 rounded-sm">
-                  <div className="flex items-center gap-2 text-blue-700 mb-2">
-                    <ShieldCheck size={16} />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Trust Status</span>
-                  </div>
-                  <p className="text-xs text-blue-600/80 font-medium">Your account is verified for <span className="font-bold">Artisan Direct</span> shipping. You are eligible for 48-hour fulfillment on select wood types.</p>
                 </div>
               </div>
             </div>
@@ -535,73 +553,96 @@ const App: React.FC = () => {
                   <h2 className="text-3xl font-black tracking-tight text-[#2d241e] italic uppercase">Seller Central</h2>
                   <p className="text-stone-500 font-medium">Empowering artisans to reach global homes.</p>
                 </div>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-20">
-                <div id="add-product-section" className="lg:col-span-2">
-                  <SellerForm onAddProduct={handleAddProduct} />
-                </div>
-                <div className="lg:col-span-1 space-y-6">
-                  <div className="bg-white border border-stone-200 p-6 rounded-sm shadow-sm">
-                    <h4 className="font-black text-xs uppercase mb-4 tracking-widest flex items-center gap-2">
-                      <BarChart3 size={16} /> Market Trends
-                    </h4>
-                    <ul className="space-y-4">
-                      <li className="flex gap-3">
-                        <div className="w-1.5 h-1.5 rounded-full bg-[#d4a373] mt-1.5 shrink-0" />
-                        <p className="text-xs text-stone-600 font-medium leading-relaxed">Sustainable <span className="font-bold">Cherry Wood</span> decor is trending this week!</p>
-                      </li>
-                    </ul>
-                  </div>
+                
+                {/* Sub-view Navigation */}
+                <div className="flex bg-white border border-stone-200 p-1 rounded-lg shadow-sm">
+                  <button 
+                    onClick={() => setSellerSubView('Inventory')}
+                    className={`flex items-center gap-2 px-6 py-2 rounded-md text-[10px] font-black uppercase tracking-widest transition-all ${sellerSubView === 'Inventory' ? 'bg-[#2d241e] text-white' : 'text-stone-400 hover:text-stone-800'}`}
+                  >
+                    <List size={14} /> Inventory
+                  </button>
+                  <button 
+                    onClick={() => setSellerSubView('Orders')}
+                    className={`flex items-center gap-2 px-6 py-2 rounded-md text-[10px] font-black uppercase tracking-widest transition-all ${sellerSubView === 'Orders' ? 'bg-[#2d241e] text-white' : 'text-stone-400 hover:text-stone-800'}`}
+                  >
+                    <ShoppingCart size={14} /> Orders
+                  </button>
                 </div>
               </div>
 
-              {/* Inventory Management Table */}
-              <div className="bg-white border border-stone-200 rounded-sm shadow-sm overflow-hidden mb-12">
-                <div className="p-6 bg-stone-50 border-b border-stone-200 flex justify-between items-center">
-                  <h3 className="font-black italic uppercase tracking-widest text-sm">Workshop Inventory ({products.length})</h3>
-                </div>
-                
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left">
-                    <thead>
-                      <tr className="bg-stone-50/50 border-b border-stone-100">
-                        <th className="px-6 py-4 text-[10px] font-black uppercase text-stone-400 tracking-widest">Masterpiece</th>
-                        <th className="px-6 py-4 text-[10px] font-black uppercase text-stone-400 tracking-widest">Price</th>
-                        <th className="px-6 py-4 text-[10px] font-black uppercase text-stone-400 tracking-widest">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100">
-                      {products.map(p => (
-                        <tr key={p.id} className="hover:bg-stone-50 transition-colors group">
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-4">
-                              <img src={p.image} className="w-12 h-12 object-cover rounded shadow-sm border border-stone-100" alt="" />
-                              <div>
-                                <p className="text-sm font-bold text-[#2d241e]">{p.name}</p>
-                                <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">{p.category} | {p.woodType}</p>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4">
-                            <p className="font-black text-sm text-[#2d241e]">₹{p.price.toLocaleString()}</p>
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-4">
-                              <button className="text-[10px] font-black uppercase text-blue-600 hover:underline">Edit</button>
-                              <button 
-                                onClick={() => handleDeleteProduct(p)} 
-                                className="text-[10px] font-black uppercase text-red-600 hover:text-red-700 flex items-center gap-1 transition-colors"
-                              >
-                                <Trash2 size={14} /> Delete
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              {sellerSubView === 'Inventory' ? (
+                <>
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-20">
+                    <div id="add-product-section" className="lg:col-span-2">
+                      <SellerForm onAddProduct={handleAddProduct} />
+                    </div>
+                    <div className="lg:col-span-1 space-y-6">
+                      <div className="bg-white border border-stone-200 p-6 rounded-sm shadow-sm">
+                        <h4 className="font-black text-xs uppercase mb-4 tracking-widest flex items-center gap-2">
+                          <BarChart3 size={16} /> Market Trends
+                        </h4>
+                        <ul className="space-y-4">
+                          <li className="flex gap-3">
+                            <div className="w-1.5 h-1.5 rounded-full bg-[#d4a373] mt-1.5 shrink-0" />
+                            <p className="text-xs text-stone-600 font-medium leading-relaxed">Sustainable <span className="font-bold">Cherry Wood</span> decor is trending this week!</p>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Inventory Management Table */}
+                  <div className="bg-white border border-stone-200 rounded-sm shadow-sm overflow-hidden mb-12">
+                    <div className="p-6 bg-stone-50 border-b border-stone-200 flex justify-between items-center">
+                      <h3 className="font-black italic uppercase tracking-widest text-sm">Workshop Inventory ({products.length})</h3>
+                    </div>
+                    
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left">
+                        <thead>
+                          <tr className="bg-stone-50/50 border-b border-stone-100">
+                            <th className="px-6 py-4 text-[10px] font-black uppercase text-stone-400 tracking-widest">Masterpiece</th>
+                            <th className="px-6 py-4 text-[10px] font-black uppercase text-stone-400 tracking-widest">Price</th>
+                            <th className="px-6 py-4 text-[10px] font-black uppercase text-stone-400 tracking-widest">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-100">
+                          {products.map(p => (
+                            <tr key={p.id} className="hover:bg-stone-50 transition-colors group">
+                              <td className="px-6 py-4">
+                                <div className="flex items-center gap-4">
+                                  <img src={p.image} className="w-12 h-12 object-cover rounded shadow-sm border border-stone-100" alt="" />
+                                  <div>
+                                    <p className="text-sm font-bold text-[#2d241e]">{p.name}</p>
+                                    <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">{p.category} | {p.woodType}</p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-6 py-4">
+                                <p className="font-black text-sm text-[#2d241e]">₹{p.price.toLocaleString()}</p>
+                              </td>
+                              <td className="px-6 py-4">
+                                <div className="flex items-center gap-4">
+                                  <button className="text-[10px] font-black uppercase text-blue-600 hover:underline">Edit</button>
+                                  <button 
+                                    onClick={() => handleDeleteProduct(p)} 
+                                    className="text-[10px] font-black uppercase text-red-600 hover:text-red-700 flex items-center gap-1 transition-colors"
+                                  >
+                                    <Trash2 size={14} /> Delete
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <SellerOrders orders={sellerOrders} onUpdateStatus={handleUpdateOrderStatus} />
+              )}
             </div>
           )}
           

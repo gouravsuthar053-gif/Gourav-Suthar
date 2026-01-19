@@ -43,6 +43,8 @@ export interface UserProfile {
 
 export interface Order {
   id: string;
+  customerName: string;
+  shippingAddress?: string;
   items: CartItem[];
   total: number;
   discount: number;
