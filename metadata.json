@@ -1,0 +1,8 @@
+{
+  "name": "Timber & Soul - Premium Wood Store",
+  "description": "An elegant artisan wood store featuring sustainable furniture, kitchenware, and decor with an AI-powered woodworking assistant.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
